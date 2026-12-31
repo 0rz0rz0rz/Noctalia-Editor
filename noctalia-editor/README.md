@@ -11,7 +11,7 @@ A bar icon that opens a panel with your recent text files and a note. A click op
 | --- | --- |
 | ID | `0rz0rz0rz/noctalia-editor` |
 | Entries | Bar widget: `bar`; panel: `main` |
-| Version | `0.1.0` |
+| Version | `0.1.1` |
 | Needs Noctalia | `5.4.0` or newer (plugin API 43) |
 
 ## Requirements

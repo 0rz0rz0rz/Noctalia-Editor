@@ -90,14 +90,14 @@ More about the plugin is in its [README](noctalia-editor/README.md).
 Or in a terminal, in the folder with the download:
 
 ```sh
-chmod +x Noctalia-Editor-0.1.0-x86_64.AppImage
-./Noctalia-Editor-0.1.0-x86_64.AppImage
+chmod +x Noctalia-Editor-0.1.1-x86_64.AppImage
+./Noctalia-Editor-0.1.1-x86_64.AppImage
 ```
 
 To add it to the menu and to *Open with*, use the script from the [source code](#c-source-code):
 
 ```sh
-~/Noctalia-Editor/tools/install.sh ~/Downloads/Noctalia-Editor-0.1.0-x86_64.AppImage
+~/Noctalia-Editor/tools/install.sh ~/Downloads/Noctalia-Editor-0.1.1-x86_64.AppImage
 ```
 
 **To update**, download the new file and use it instead of the old one.
