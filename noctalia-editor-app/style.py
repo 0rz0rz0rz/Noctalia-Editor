@@ -89,8 +89,9 @@ def sheet(roles, style, icons):
     QAbstractScrollArea::corner {{ background: transparent; }}
     QToolTip {{ background: {r['surface_container_highest']}; color: {r['on_surface']}; border: 1px solid {r['outline_variant']};
                 padding: 5px 8px; font-size: 12px; }}
-    QMenu {{ background: {r['surface_container']}; color: {r['on_surface']}; border: 1px solid {r['outline_variant']}; border-radius: {card}px; padding: 6px; }}
-    QMenu::item {{ padding: 7px 26px 7px 12px; border-radius: {button}px; }}
+    QMenu {{ background: {r['surface_container']}; color: {r['on_surface']}; border: 1px solid {r['outline_variant']};
+             border-radius: {min(card, 20)}px; padding: 6px; }}
+    QMenu::item {{ padding: 7px 26px 7px 12px; border-radius: {min(button, 13)}px; }}
     QMenu::item:selected {{ background: {r['hover']}; color: {r['on_hover']}; }}
     QMenu::item:disabled {{ color: {translucent(r['on_surface'], 0.35)}; background: transparent; }}
     QMenu::separator {{ height: 1px; background: {r['outline_variant']}; margin: 5px 8px; }}

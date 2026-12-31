@@ -608,6 +608,9 @@ class LookTests(WindowCase):
                 menu = window._menu()
                 entry = menu.addAction("Some entry")
                 menu.ensurePolished()
+                small = menu.font()
+                small.setPointSize(8)       # a row is as high as its font
+                menu.setFont(small)
                 menu.resize(menu.sizeHint())
                 menu.setActiveAction(entry)
                 self.assert_round(menu, "menu")
