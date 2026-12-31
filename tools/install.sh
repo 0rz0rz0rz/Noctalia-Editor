@@ -51,7 +51,10 @@ for type in "${types[@]}"; do before[$type]="$(opens "$type")"; done
 mkdir -p "$(dirname "$command")" "$(dirname "$entry")" "$(dirname "$icon")"
 printf '#!/usr/bin/env bash\n# Written by tools/install.sh of Noctalia Editor\n%s\n' "$start" > "$command"
 chmod +x "$command"
-sed "s|^Exec=noctalia-editor|Exec=\"$command\"|" "$recipe" > "$entry"
+# Quotes only where the path needs them: xdg-open takes them for a part of the name.
+run="$command"
+[[ "$run" =~ ^[A-Za-z0-9_./+@:,-]+$ ]] || run="\"$command\""
+sed "s|^Exec=noctalia-editor|Exec=$run|" "$recipe" > "$entry"
 cp "$root/appimage/recipe/noctalia-editor.png" "$icon"
 refresh
 kept="" left=""

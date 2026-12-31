@@ -14,6 +14,7 @@ python3 tests/run.py save Crash  # only the files and classes with these words i
 | `test_preview.py` | The preview: pictures, links, scrolling, and that it loads nothing from the internet |
 | `test_worker.py` | Colors, search and preview in their own processes, every language, and expressions that never end |
 | `test_plugin.py` | The plugin's panel on Luau, its texts and `noctalia plugins lint` |
+| `test_install.py` | `tools/install.sh` in a temporary home |
 | `test_licenses.py` | That the app uses no package that is missing in `THIRD-PARTY.md` |
 | `test_readmes.py` | Links, anchors, versions, keys and settings in the READMEs |
 | `sandbox.py`, `windows.py`, `remote.py` | A temporary home with generated files. Nothing outside it is read or written, and no window opens. |
