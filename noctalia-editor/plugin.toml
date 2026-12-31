@@ -1,0 +1,31 @@
+id = "0rz0rz0rz/noctalia-editor"
+name = "Noctalia Editor"
+version = "0.1.0"
+plugin_api = 43
+author = "0rz0rz0rz"
+license = "MIT"
+icon = "file-pencil"
+description = "Shows your recent text files and a note in a panel, and opens them in Noctalia Editor or your default app."
+dependencies = ["setsid", "xdg-open"]
+tags = ["bar", "panel", "productivity", "utility"]
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+[[panel]]
+id = "main"
+entry = "panel.luau"
+width = 420
+height = "content"
+max_height = 640
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[setting]]
+key = "command"
+type = "string"
+label_key = "settings.command.label"
+description_key = "settings.command.description"
+default = "noctalia-editor"

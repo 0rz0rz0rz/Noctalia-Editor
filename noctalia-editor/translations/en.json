@@ -1,0 +1,25 @@
+{
+  "bar": { "tooltip": "Text files and a note\nRight click: open Noctalia Editor" },
+  "panel": {
+    "title": "Texts",
+    "open": "Open Noctalia Editor",
+    "recent": "Recent files",
+    "no_recent": "Files that you open in Noctalia Editor appear here.",
+    "missing": "Files open in your default app. For recent files, install Noctalia Editor or enter its command in the settings of this plugin.",
+    "note": "Note",
+    "placeholder": "Write something down…",
+    "open_note": "Open the note as a file",
+    "bring_back": "Bring the deleted text back",
+    "conflict": "Another program has changed the note. Your text here is kept until you decide.",
+    "load": "Load the file",
+    "keep": "Keep my text",
+    "not_saved": "The note can't be saved. Copy your text to another place.",
+    "large": "The note is too long for this panel. Open it as a file."
+  },
+  "settings": {
+    "command": {
+      "label": "Command",
+      "description": "Starts Noctalia Editor: a name in PATH, or the full path of the AppImage"
+    }
+  }
+}

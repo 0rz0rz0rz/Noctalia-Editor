@@ -1,0 +1,13 @@
+# Written by tools/catalog.py. Noctalia reads it when this repository is added by its link.
+
+[[plugin]]
+id = "0rz0rz0rz/noctalia-editor"
+name = "Noctalia Editor"
+version = "0.1.0"
+author = "0rz0rz0rz"
+license = "MIT"
+icon = "file-pencil"
+description = "Shows your recent text files and a note in a panel, and opens them in Noctalia Editor or your default app."
+plugin_api = 43
+dependencies = ["setsid", "xdg-open"]
+tags = ["bar", "panel", "productivity", "utility"]
