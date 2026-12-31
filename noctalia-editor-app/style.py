@@ -60,6 +60,7 @@ def sheet(roles, style, icons):
     QPushButton:focus {{ border-color: {r['primary']}; }}
     QPushButton:hover:enabled {{ background: {r['hover']}; color: {r['on_hover']}; border-color: transparent; }}
     QPushButton:disabled {{ color: {translucent(r['on_surface'], 0.35)}; background: transparent; }}
+    QPushButton[look="row"]:hover:enabled {{ background: {r['surface_container_high']}; }}
     QPushButton[look="status"] {{ color: {r['on_surface_variant']}; font-size: 12px; min-height: 24px; max-height: 24px; padding: 0 8px;
                                   border-radius: {min(button, 13)}px; }}
     QPushButton[look="close"] {{ font-family: "{icons}"; font-size: 13px; padding: 0; min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px;

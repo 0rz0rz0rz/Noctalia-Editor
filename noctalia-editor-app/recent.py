@@ -1,9 +1,10 @@
-"""The files that were opened last, for the panel of the Noctalia plugin, and the languages that the user chose.
+"""The files that were opened last, for the start page and the panel of the Noctalia plugin, and the languages that the user chose.
 
 recent.json: {"files": [{"path": …}]}, the newest first. Only the user can read these files.
 """
 
 import contextlib
+import itertools
 import json
 import os
 
@@ -31,6 +32,11 @@ def paths():
         return [entry["path"] for entry in _load("recent.json")["files"] if isinstance(entry["path"], str)][:COUNT]
     except (TypeError, KeyError):
         return []
+
+
+def existing(count):
+    """The newest ones that are still there. A folder on the network can make this slow."""
+    return list(itertools.islice(filter(os.path.isfile, paths()), count))
 
 
 def add(path):

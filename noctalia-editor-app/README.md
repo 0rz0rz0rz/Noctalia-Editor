@@ -77,7 +77,7 @@ off above 3 million characters and in lines above 5,000.
 | Path | Content |
 | --- | --- |
 | `~/.local/share/noctalia-editor/state.json` | Text size, word wrap, whether recent files are remembered |
-| `~/.local/share/noctalia-editor/recent.json`, `languages.json` | The last 24 opened files, for the plugin, and the languages you chose |
+| `~/.local/share/noctalia-editor/recent.json`, `languages.json` | The last 24 opened files, for the start page and the plugin, and the languages you chose |
 | `~/.local/state/noctalia-editor/recovery/` | Unsaved text, deleted after saving |
 | `~/.local/state/noctalia-editor/backups/` | Earlier versions of files you saved: the last 10 of each, for up to 90 days |
 | `~/.local/state/noctalia-editor/saving/` | Notes about a save that is running |

@@ -1,9 +1,12 @@
 """The small building blocks of the window: buttons, cards, a message, a question."""
 
+import os
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from icons import ICONS
+from strings import readable
 
 
 class Button(QPushButton):
@@ -57,6 +60,37 @@ class ElidedLabel(QLabel):
         self.ensurePolished()
         self.setText(self.fontMetrics().elidedText(text, self.mode, self.limit))
         self.adjustSize()
+
+
+class FileRow(Button):
+    """A file to open: its name, and its folder in a quieter color."""
+
+    WIDTH, NAME = 420, 240
+
+    def __init__(self, path, clicked):
+        super().__init__("", "row", clicked=clicked)
+        self.path = path
+        folder, name = os.path.split(path)
+        home = os.path.expanduser("~")
+        if folder == home or folder.startswith(home + os.sep):
+            folder = "~" + folder[len(home):]
+        self.setToolTip(readable(path))
+        self.setAccessibleName(readable(path))
+        self.setFixedWidth(self.WIDTH)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 0, 12, 0)
+        row.setSpacing(10)
+        self.name, self.folder = ElidedLabel(), ElidedLabel(look="muted")
+        for widget in (self.name, self.folder):
+            widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            row.addWidget(widget)
+        row.addStretch(1)
+        self.texts = readable(name), readable(folder)
+
+    def fit(self):
+        """Cut the texts to the room there is. Only when the row is in the window, because its font comes from there."""
+        self.name.set_text(self.texts[0], self.NAME)
+        self.folder.set_text(self.texts[1], self.WIDTH - 24 - 10 - 2 - self.name.sizeHint().width())
 
 
 class Card(QFrame):

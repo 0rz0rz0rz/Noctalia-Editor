@@ -16,6 +16,7 @@ import recent
 import save
 import textfile
 import window as window_module
+from controls import FileRow
 from strings import t
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QSize, Qt, QUrl
@@ -85,6 +86,50 @@ class TabTests(WindowCase):
         self.assertEqual(self.names(), ["b.txt"])
         self.window.act("reopen")
         self.assertEqual((self.window.tab.name, self.window.tab.editor.textCursor().blockNumber()), ("a.txt", 1))
+
+    def rows(self, count):
+        """The recent files that the start page shows, once there are so many."""
+        def shown():
+            return [row for row in self.window.recent.findChildren(FileRow) if row.isVisible()]
+        driver.wait(lambda: len(shown()) == count)
+        return shown()
+
+    def test_recent_files_on_the_start_page(self):
+        paths = [self.file(f"{number:02}.txt", "a\n") for number in range(12)]
+        self.open()
+        self.assertFalse(self.window.recent.isVisible())
+        self.open(*paths)
+        for _ in paths:
+            self.window.act("close_tab")
+        self.assertEqual([row.path for row in self.rows(10)], [str(path) for path in reversed(paths[2:])])
+        page = self.window.empty.widget()
+        for part in (self.window.message, self.window.recent):
+            self.assertAlmostEqual(part.geometry().center().x(), page.rect().center().x(), delta=1)
+        paths[11].unlink()          # a file that is gone makes room for the next one
+        self.restart()
+        self.assertEqual([row.path for row in self.rows(10)], [str(path) for path in reversed(paths[1:11])])
+        self.rows(10)[1].click()
+        driver.quiet(self.window)
+        self.assertEqual(self.names(), ["09.txt"])
+        self.window.act("close_tab")
+        driver.wait(lambda: self.rows(10)[0].path == str(paths[9]))
+        self.window._toggle_remember()
+        self.rows(0)
+        self.assertFalse(self.window.recent.isVisible())
+
+    def test_long_recent_files_fit(self):
+        self.open(self.file("a" * 90 + "/" + "b" * 90 + ".txt", "a"), self.file("c.txt", "c"))
+        self.window.act("close_tab")
+        self.window.act("close_tab")
+        rows = self.rows(2)
+        self.window.resize(self.window.minimumSize())
+        driver.pause()
+        for row in rows:
+            self.assertLessEqual(row.folder.geometry().right(), row.width() - 10)
+            self.assertGreaterEqual(row.name.width(), row.name.sizeHint().width())
+            self.assertGreaterEqual(row.folder.width(), row.folder.sizeHint().width())
+        self.assertLessEqual(rows[0].width(), self.window.empty.viewport().width())
+        self.assertGreater(self.window.empty.verticalScrollBar().maximum(), 0)
 
     def test_closing_asks(self):
         path = self.file("a.txt", "a\n")

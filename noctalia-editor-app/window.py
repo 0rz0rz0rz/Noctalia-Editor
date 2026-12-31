@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QFileSystemWatcher, QPoint, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QKeySequence, QPalette, QShortcut
-from PySide6.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QMenu, QStackedWidget, QTabBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QHBoxLayout, QMenu, QScrollArea, QStackedWidget, QTabBar, QVBoxLayout, QWidget
 
 import recent
 import recovery
@@ -18,7 +18,7 @@ import style
 import syntax
 import textfile
 import work
-from controls import Button, Card, Message, Question, Toast
+from controls import Button, Card, FileRow, Message, Question, Toast, label
 from editor import FONT_SIZES
 from findbar import FindBar
 from jobs import Jobs
@@ -34,6 +34,7 @@ KEEP_AFTER = 800            # ms from an edit until the unsaved text is on the d
 DIRECT = 1 << 20            # bytes; a larger file is read in a thread
 AUTO_RELOAD = 5 << 20       # characters; a larger text is only loaded again when the user says so
 MOST_FILES = 50             # opened at once
+RECENT = 10                 # on the start page
 IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".bmp")
 SHORTCUTS = {
     "new": ("Ctrl+N", "Ctrl+T"), "open": ("Ctrl+O",), "save": ("Ctrl+S",), "save_as": ("Ctrl+Shift+S",), "save_all": ("Ctrl+Alt+S",), "close_tab": ("Ctrl+W",),
@@ -167,14 +168,30 @@ class EditorWindow(QWidget):
         self.text_card = Card(self, vertical=True, margin=0, gap=0)
         self.text_card.setProperty("look", "text card")
         self.pages = QStackedWidget()
-        self.empty = QWidget()
-        box = QVBoxLayout(self.empty)
+        self.empty = QScrollArea()          # the recent files need more room than a low window has
+        self.empty.setFrameShape(QFrame.Shape.NoFrame)
+        self.empty.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.empty.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.empty.setWidgetResizable(True)
+        start = QWidget()
+        box = QVBoxLayout(start)
+        box.setContentsMargins(0, 8, 0, 8)
         box.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.message = Message(self.empty)
+        self.message = Message(start)
         self.message.setFixedWidth(420)
         self.message.row.addWidget(Button(t("empty.open"), "primary", clicked=lambda: self.act("open")))
         self.message.row.addWidget(Button(t("empty.new"), "outline", clicked=lambda: self.act("new")))
         box.addWidget(self.message)
+        self.recent = QWidget()
+        self.recent.setFixedWidth(FileRow.WIDTH)     # or the page would no longer be in the middle
+        self.recent_rows = QVBoxLayout(self.recent)
+        self.recent_rows.setContentsMargins(0, 0, 0, 0)
+        self.recent_rows.setSpacing(2)
+        self.recent.hide()
+        box.addWidget(self.recent)
+        self.empty.setWidget(start)
+        for widget in (start, self.empty.viewport()):
+            widget.setAutoFillBackground(False)
         self.pages.addWidget(self.empty)
         self.text_card.box.addWidget(self.pages, 1)
 
@@ -233,6 +250,8 @@ class EditorWindow(QWidget):
         for tab in self.all_tabs():
             self._dress(tab)
         self._want_preview()
+        for row in self.recent.findChildren(FileRow):
+            row.fit()
 
     def _dress(self, tab):
         tab.editor.set_font_size(self.settings.values["size"])      # a style sheet for the app puts the font of the app back
@@ -304,6 +323,29 @@ class EditorWindow(QWidget):
             count = cursor.selectionEnd() - cursor.selectionStart()
             self.parts["position"].setText(t("status.selected", count=number(count), **values) if count else t("status.position", **values))
 
+    def _look_for_recent(self):
+        """Bring the list on the start page up to date, when that is what the window shows."""
+        if not self.tab and not self.ending:
+            self.disk.run(lambda: recent.existing(RECENT), self._show_recent)
+
+    def _show_recent(self, paths):
+        if isinstance(paths, Exception) or paths == [row.path for row in self.recent.findChildren(FileRow)]:
+            return
+        while self.recent_rows.count():
+            old = self.recent_rows.takeAt(0).widget()
+            old.hide()
+            old.setParent(None)
+            old.deleteLater()
+        if paths:
+            title = label(t("empty.recent"), look="muted")
+            title.setContentsMargins(12, 0, 0, 4)
+            self.recent_rows.addWidget(title)
+        for path in paths:
+            row = FileRow(path, lambda path=path: self.open(path))
+            self.recent_rows.addWidget(row)
+            row.fit()
+        self.recent.setVisible(bool(paths))
+
     # -- opening -------------------------------------------------------------------------------------------------------
     def start(self, wanted):
         """The files from the command line first; then what was not saved the last time comes back."""
@@ -317,6 +359,7 @@ class EditorWindow(QWidget):
         elif before is not None:            # its unsaved text came back in a tab of its own; `open` finds that one
             path, line, column = wanted[:MOST_FILES][-1]
             self.open(path, line, column)
+        self._look_for_recent()
         self.disk.run(save.unfinished, self._report_damaged)
         QTimer.singleShot(5000, lambda: self.disk.run(save.remove_old_backups))
 
@@ -533,6 +576,7 @@ class EditorWindow(QWidget):
         self.pages.setCurrentWidget(tab or self.empty)
         if tab is None:
             self._close_find()
+            self._look_for_recent()
         elif self.finding:
             self._query_changed()
         self._refresh()
@@ -1469,6 +1513,7 @@ class EditorWindow(QWidget):
         self.settings.set("remember", not self.settings.values["remember"])
         if not self.settings.values["remember"]:
             recent.clear()
+        self._look_for_recent()
 
     def do_show_file(self):
         if not self.tab or not self.tab.path:
@@ -1507,6 +1552,7 @@ class EditorWindow(QWidget):
     def changeEvent(self, event):
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
             self.watch_timer.start()        # network folders don't tell when something changes
+            self._look_for_recent()
         super().changeEvent(event)
 
     def dragEnterEvent(self, event):
