@@ -3,6 +3,7 @@
   "panel": {
     "title": "Texts",
     "open": "Open Noctalia Editor",
+    "settings": "Plugin settings",
     "recent": "Recent files",
     "no_recent": "Files that you open in Noctalia Editor appear here.",
     "missing": "Files open in your default app. For recent files, install Noctalia Editor or enter its command in the settings of this plugin.",

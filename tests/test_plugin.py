@@ -11,7 +11,7 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[1] / "noctalia-editor"
 NOCTALIA = r"""
-local ran, shown, toggled = {}, nil, 0
+local ran, shown, toggled, settings = {}, nil, 0, 0
 local config, broken = "noctalia-editor", false
 local listed = { files = { { path = "/home/me/notes/a.txt" }, { path = "/gone" }, { path = "/data/note.md" }, 5, { path = 1 }, { path = "/etc/\xff\xe4 odd" } } }
 local disk = { ["/home/me/.local/share/noctalia-editor/recent.json"] = "json", ["/home/me/notes/a.txt"] = "a", ["/etc/\xff\xe4 odd"] = "b", ["/opt/Editor.AppImage"] = "x" }
@@ -31,6 +31,7 @@ noctalia = {
   getSetting = function() return 1.5 end,
   runAsync = function(arguments) table.insert(ran, table.concat(arguments, "|")) end,
   togglePanel = function() toggled = toggled + 1 end,
+  openSettings = function() settings = settings + 1 end,
   tr = function(key) return key end,
 }
 ui = setmetatable({}, { __index = function(_, kind) return function(props, children) return { kind = kind, props = props, children = children } end end })
@@ -51,12 +52,15 @@ CHECKS = r"""
 onOpen()
 same(#files.recent(), 2)
 assert(find("text:").props.key ~= "text:0" and find("text:").props.key ~= "text:1", "an input of an earlier run could come back")
+same(find("text:").props.height, nil)  -- it would make the corners so round that they cut the text
 same(find("missing"), nil)
 same(find("file:/home/me/notes/a.txt").props.text, "a.txt   ~/notes")
 assert(utf8.len(find("file:/etc/").props.text), "a broken name must become valid text")
 find("file:/home/me/notes/a.txt").props.onClick()
 same(ran[1], "setsid|-f|noctalia-editor|/home/me/notes/a.txt")
 same(toggled, 1)
+find("settings").props.onClick()
+same(settings, 1)
 same(short("äöüäöü", 4), "äöü…")
 same(short("äöüxyz", 4, true), "…xyz")
 

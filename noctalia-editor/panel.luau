@@ -91,6 +91,7 @@ render = function()
     ui.row({ key = "header", gap = 8, align = "center" }, {
       ui.label({ text = noctalia.tr("panel.title"), fontSize = 18, fontWeight = "bold", flexGrow = 1 }),
       iconButton("open", "external-link", "panel.open", found, function() open(nil) end),
+      iconButton("settings", "settings", "panel.settings", true, function() noctalia.openSettings() end),
     }),
   }
   if not found then table.insert(children, message("missing", "panel.missing")) end
@@ -118,7 +119,8 @@ render = function()
   if note.large then
     table.insert(children, message("large", "panel.large"))
   elseif note.path then
-    table.insert(children, ui.input({ key = "text:" .. field, value = note.text, placeholder = noctalia.tr("panel.placeholder"), multiline = true, height = 170,
+    -- The column has the height: Noctalia makes the corners of an input rounder the higher its own height is, and they cut the text.
+    table.insert(children, ui.column({ key = "note_box", height = 170 }, { ui.input({ key = "text:" .. field, value = note.text, placeholder = noctalia.tr("panel.placeholder"), multiline = true, flexGrow = 1,
       onChange = function(text)
         local before = note.emptied
         note.change(text)
@@ -128,7 +130,7 @@ render = function()
         note.change(text)
         note.save()
         render()
-      end }))
+      end }) }))
   end
   panel.render(ui.column({ gap = 12 }, children))
 end
