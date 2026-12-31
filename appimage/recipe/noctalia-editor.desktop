@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Noctalia Editor
+GenericName=Text Editor
+Comment=Edit notes, config files and logs
+Exec=noctalia-editor %F
+Icon=noctalia-editor
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=text;note;config;log;markdown;
+MimeType=text/plain;text/markdown;application/json;application/toml;application/yaml;application/x-yaml;text/csv;text/tab-separated-values;text/x-log;text/x-readme;text/x-changelog;text/x-systemd-unit;
+StartupNotify=true
+StartupWMClass=noctalia-editor

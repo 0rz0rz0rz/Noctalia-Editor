@@ -1,0 +1,8 @@
+# Bundled into the AppImage (wheels only). The verified versions and hashes are in requirements.lock.
+# A new package needs a look at its license and at what its wheel contains, an entry in licenses/THIRD-PARTY.md and one in the
+# list in build-appimage.sh. tests/test_licenses.py checks that.
+PySide6-Essentials==6.12.0
+pygments==2.21.1
+markdown-it-py==4.2.0
+mdurl==0.1.2
+charset-normalizer==3.5.1
