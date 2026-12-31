@@ -94,11 +94,7 @@ chmod +x Noctalia-Editor-0.1.1-x86_64.AppImage
 ./Noctalia-Editor-0.1.1-x86_64.AppImage
 ```
 
-To add it to the menu and to *Open with*, use the script from the [source code](#c-source-code):
-
-```sh
-~/Noctalia-Editor/tools/install.sh ~/Downloads/Noctalia-Editor-0.1.1-x86_64.AppImage
-```
+To add it to the menu and to *Open with*, [install it](#install).
 
 **To update**, download the new file and use it instead of the old one.
 
@@ -109,13 +105,50 @@ You need `git`, Python 3.11 or newer, PySide6, Pygments, markdown-it-py and char
 ```sh
 sudo pacman -S --needed git pyside6 python-pygments python-markdown-it-py python-charset-normalizer
 git clone https://github.com/0rz0rz0rz/Noctalia-Editor.git ~/Noctalia-Editor
+python3 ~/Noctalia-Editor/noctalia-editor-app/main.py
+```
+
+To add it to the menu and to *Open with*, [install it](#install).
+
+**To update**, run `git -C ~/Noctalia-Editor pull`.
+
+### Install
+
+`tools/install.sh` from the source code adds the app to the menu and to *Open with*, for your user only. It needs `git`,
+but no admin password. It works for both B and C.
+
+Get the source code, unless you have it already:
+
+```sh
+git clone https://github.com/0rz0rz0rz/Noctalia-Editor.git ~/Noctalia-Editor
+```
+
+Then run this line for the source code:
+
+```sh
 ~/Noctalia-Editor/tools/install.sh
 ```
 
-The script adds the app to the menu and to *Open with*. Keep the folder: the app runs from there.
+Or this one for the AppImage, with the place where you keep it:
 
-**To update**, run `git -C ~/Noctalia-Editor pull` and then `~/Noctalia-Editor/tools/install.sh` again. **To remove it**, run
-`~/Noctalia-Editor/tools/install.sh --remove`.
+```sh
+~/Noctalia-Editor/tools/install.sh ~/Downloads/Noctalia-Editor-0.1.1-x86_64.AppImage
+```
+
+Keep the folder or the AppImage where it is: the app runs from there. **After an update**, run the same line again; an
+AppImage has a new name each time.
+
+### Uninstall
+
+```sh
+~/Noctalia-Editor/tools/install.sh --remove
+```
+
+This takes the app out of the menu again. Then delete the folder `~/Noctalia-Editor` and the AppImage. Your options stay
+in `~/.local/share/noctalia-editor/`. Unsaved text and earlier versions of your files stay in
+`~/.local/state/noctalia-editor/`: look there before you delete it.
+
+The plugin is separate: [remove it in Noctalia](#a-noctalia-plugin).
 
 ### Default app
 
