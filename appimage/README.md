@@ -7,7 +7,8 @@ appimage/build-appimage.sh
 ```
 
 builds `dist/Noctalia-Editor-<version>-<arch>.AppImage` (42 MB). It needs `python3`, `curl`, `readelf` (binutils) and, the
-first time, a network connection. Only x86_64 has been built and tested.
+first time, a network connection. Only x86_64 has been built and tested. When the build is done, it removes older versions from
+`dist/`.
 
 | File | Job |
 | --- | --- |

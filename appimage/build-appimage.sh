@@ -130,4 +130,6 @@ ARCH="$arch" "$appimagetool" --no-appstream --runtime-file "$work/runtime" --com
     --mksquashfs-opt -Xcompression-level --mksquashfs-opt 22 \
     --mksquashfs-opt -b --mksquashfs-opt 256K "$appdir" "$output"
 chmod +x "$output"
+# Only the new one stays. Older ones are on the release pages.
+find "$dist" -maxdepth 1 -type f -name "Noctalia-Editor-*-$arch.AppImage" ! -name "$(basename "$output")" -print -delete | sed 's/^/Removed /'
 echo "Built $output"
