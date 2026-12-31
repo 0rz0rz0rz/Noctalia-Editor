@@ -98,7 +98,7 @@ class ColorTests(unittest.TestCase):
 
     def test_languages(self):
         for path, text, alias in (
-                ("/etc/fstab", "", "fstab"), ("a.kdl", "", "kdl"), ("a.jsonc", "", "json"), ("a.svelte", "", "html"), ("a.sql", "", "sql"), ("a.csv", "", "csv"),
+                ("/etc/fstab", "", "fstab"), ("a.kdl", "", "kdl"), ("a.fx", "", "hlsl"), ("a.glsl", "", "glsl"), ("a.jsonc", "", "json"), ("a.svelte", "", "html"), ("a.sql", "", "sql"), ("a.csv", "", "csv"),
                 ("a.log", "", "log"), (".gitignore", "", "gitignore"), ("a.conf", "a = 1", "conf"), ("a.conf", "# x\n\n[a]\nb=1", "ini"), ("a.toml", "", "toml"),
                 ("config.fish", "", "fish"), ("a.service", "", "systemd"), ("a.rules", "", "conf"), ("/usr/share/polkit-1/rules.d/a.rules", "", "javascript"),
                 ("run", "#!/usr/bin/env python3\n", "python"), ("run", "#!/bin/sh\n", "bash"), ("run", "#!/usr/bin/env -S fish -N\n", "fish"),

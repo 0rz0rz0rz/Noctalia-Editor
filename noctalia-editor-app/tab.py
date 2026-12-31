@@ -40,7 +40,7 @@ class Tab(QWidget):
         self.gone = False               # the file was there and is not any more
         self.ways = {}                  # how the user allowed to save: in_place, force, root
         self.keep_name = uuid.uuid4().hex
-        self.kept = None                # the edit whose text is in the recovery folder, or on its way there
+        self.kept = None                # the edit whose text is in the recovery folder, or on its way there; False: not known
         self.keep_job = None            # what writes it
         self.mode = "text"
 

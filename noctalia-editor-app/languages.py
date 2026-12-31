@@ -23,6 +23,7 @@ NAMES = (
     ("makepkg.conf", "bash"), ("*.rc", "conf"), ("*.conf", "conf"), ("*.cfg", "conf"), ("*.config", "conf"), ("*.preset", "conf"), ("*.install", "bash"),
     ("sudoers", "conf"), ("passwd", "conf"), ("group", "conf"), ("hosts", "conf"), ("*.env", "bash"), (".env.*", "bash"), ("*.lock", "conf"),
     ("poetry.lock", "toml"), ("uv.lock", "toml"), ("Cargo.lock", "toml"), ("*.markdown", "markdown"), ("*.mdx", "markdown"),
+    ("*.fx", "hlsl"), ("*.fxh", "hlsl"), ("*.glsl", "glsl"),
     ("go.mod", "conf"), ("go.sum", "conf"), ("*_config", "conf"), ("CMakeLists.txt", "cmake"), ("*.luau", "luau"), ("PKGBUILD", "bash"), ("*.PKGBUILD", "bash"), (".SRCINFO", "ini"),
     (".bash_*", "bash"), (".profile", "bash"), (".xinitrc", "bash"), (".xprofile", "bash"), ("*.zsh-theme", "zsh"),
 )

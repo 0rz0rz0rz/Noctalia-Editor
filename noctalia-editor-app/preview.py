@@ -179,8 +179,16 @@ def _link_addresses(state):
 
 def _marks(state):
     """The source line of every block, the anchors of headings, task lists and GitHub's colored notes."""
-    used = {}
+    used, lists = {}, []    # lists: [token, items, tasks among them]
     for place, token in enumerate(state.tokens):
+        if token.type in ("bullet_list_open", "ordered_list_open"):
+            lists.append([token, 0, 0])
+        elif token.type == "list_item_open":
+            lists[-1][1] += 1
+        elif token.type in ("bullet_list_close", "ordered_list_close"):
+            opening, items, tasks = lists.pop()
+            if items == tasks:
+                opening.attrSet("type", "none")     # the boxes are marks enough
         if token.map and token.nesting >= 0 and token.type != "inline":
             token.attrSet("data-line", str(token.map[0]))
         if token.type == "inline":
@@ -194,6 +202,7 @@ def _marks(state):
                 task = TASK.match(first.content) if outer == "list_item_open" else None
                 alert = ALERT.match(first.content) if outer == "blockquote_open" else None
                 if task:
+                    lists[-1][2] += 1
                     first.content = ("☐ " if task.group(1) == " " else "☑ ") + first.content[task.end():]
                 elif alert:
                     name = type(first)("html_inline", "", 0)

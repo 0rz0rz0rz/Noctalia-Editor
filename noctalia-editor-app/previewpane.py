@@ -13,6 +13,7 @@ from style import translucent
 
 LARGEST = 60_000_000        # pixels of a picture
 MARGIN = 24
+CELL = 16            # padding and border of a table's column
 
 
 class PreviewPane(QTextBrowser):
@@ -106,22 +107,39 @@ class PreviewPane(QTextBrowser):
         return image
 
     def _fit_pictures(self):
-        """No picture is wider than the page."""
+        """No picture is wider than the page, and pictures side by side in a table share its width."""
         room = max(80, self.viewport().width() - 2 * MARGIN - 4)
-        block, changes = self.document().begin(), []
+        block, found, tables = self.document().begin(), [], {}
         while block.isValid():
             for fragment in _fragments(block):
                 form = fragment.charFormat()
                 if form.isImageFormat():
                     image = form.toImageFormat()
                     wanted = image.property(0x100000 + 1) or image.width() or self._natural_width(image.name())
-                    if wanted and (min(wanted, room) != image.width() or image.height()):
-                        image.setProperty(0x100000 + 1, wanted)
-                        ratio = image.height() / image.width() if image.height() and image.width() else 0
-                        image.setWidth(min(wanted, room))
-                        image.clearProperty(image.Property.ImageHeight.value) if not ratio else image.setHeight(min(wanted, room) * ratio)
-                        changes.append((fragment.position(), fragment.length(), image))
+                    if not wanted:
+                        continue
+                    table = QTextCursor(block).currentTable()
+                    if table:
+                        cell = table.cellAt(fragment.position())
+                        rows = tables.setdefault(table.objectIndex(), (table.columns(), {}))[1]
+                        columns = rows.setdefault(cell.row(), {})
+                        columns[cell.column()] = max(columns.get(cell.column(), 0), wanted)
+                    found.append((fragment.position(), fragment.length(), image, wanted, table and table.objectIndex()))
             block = block.next()
+        shares = {}
+        for table, (count, rows) in tables.items():
+            widest = max(rows.values(), key=lambda columns: sum(columns.values()))
+            free = room - count * CELL - (count - len(widest)) * 80       # other columns need some room for their text
+            shares[table] = min(1, max(40 * len(widest), free) / sum(widest.values()))
+        changes = []
+        for position, length, image, wanted, table in found:
+            width = min(wanted * shares.get(table, 1), room)
+            if width != image.width() or image.height():
+                image.setProperty(0x100000 + 1, wanted)
+                ratio = image.height() / image.width() if image.height() and image.width() else 0
+                image.setWidth(width)
+                image.clearProperty(image.Property.ImageHeight.value) if not ratio else image.setHeight(width * ratio)
+                changes.append((position, length, image))
         for position, length, image in changes:
             cursor = QTextCursor(self.document())
             cursor.setPosition(position)

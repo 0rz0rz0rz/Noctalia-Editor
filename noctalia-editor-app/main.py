@@ -71,17 +71,20 @@ def places(arguments, folder=""):
 
 
 def run(arguments):
-    import work
-    wanted = places(arguments)
-    colorer = work.spawn("color")  # it gets ready while Qt loads
     import instance
-    app = create_app()
+    import work
+    wanted, made = places(arguments), {}
+
+    def prepare():
+        made["colorer"] = work.spawn("color")   # it gets ready while Qt loads
+        made["app"] = create_app()              # Qt's sockets need it
     # A launcher's activation token lets the running window take the focus on Wayland.
-    server = instance.claim({"files": wanted, "token": os.environ.get("XDG_ACTIVATION_TOKEN", "")})
+    message = {"files": wanted, "token": os.environ.get("XDG_ACTIVATION_TOKEN", "")}
+    server = instance.claim(message, meanwhile=prepare)
     if server is None:
-        colorer.kill()
         return 0
-    window = create_window(app, colorer)
+    app = made["app"]
+    window = create_window(app, made["colorer"])
     quit_on_signals(app, window)
 
     def activated(message):

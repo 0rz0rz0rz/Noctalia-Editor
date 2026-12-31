@@ -1,6 +1,7 @@
 """The window: tabs, and everything that connects the text with the disk, the worker processes and the controls."""
 
 import contextlib
+import functools
 import json
 import os
 from array import array
@@ -129,6 +130,8 @@ class EditorWindow(QWidget):
             QShortcut(QKeySequence(f"Alt+{place}"), self, lambda place=place: self.tabs.setCurrentIndex(min(place, self.tabs.count()) - 1))
         self.theme.changed.connect(self.apply_theme)
         self.apply_theme()
+        # Only now: without the style sheet, Qt would look for the icon in every font of the system, which takes 50 ms.
+        self.message.show_message("file-text", t("empty.title"), t("empty.text"), buttons=True)
         self._refresh()
 
     # -- building ------------------------------------------------------------------------------------------------------
@@ -163,11 +166,6 @@ class EditorWindow(QWidget):
 
         self.text_card = Card(self, vertical=True, margin=0, gap=0)
         self.text_card.setProperty("look", "text card")
-        self.find_bar = FindBar()
-        self.find_bar.changed.connect(self._query_changed)
-        self.find_bar.move.connect(self._move_match)
-        self.find_bar.replace.connect(self._replace)
-        self.find_bar.closed.connect(self._close_find)
         self.pages = QStackedWidget()
         self.empty = QWidget()
         box = QVBoxLayout(self.empty)
@@ -176,10 +174,8 @@ class EditorWindow(QWidget):
         self.message.setFixedWidth(420)
         self.message.row.addWidget(Button(t("empty.open"), "primary", clicked=lambda: self.act("open")))
         self.message.row.addWidget(Button(t("empty.new"), "outline", clicked=lambda: self.act("new")))
-        self.message.show_message("file-text", t("empty.title"), t("empty.text"), buttons=True)
         box.addWidget(self.message)
         self.pages.addWidget(self.empty)
-        self.text_card.box.addWidget(self.find_bar)
         self.text_card.box.addWidget(self.pages, 1)
 
         self.status = QWidget()
@@ -206,6 +202,21 @@ class EditorWindow(QWidget):
         self.toast.hide()
         self.picker.closed.connect(self._focus_text)
         self.question.closed.connect(self._focus_text)
+
+    @functools.cached_property
+    def find_bar(self):
+        """Made when it is needed first: a start without it is a good deal shorter."""
+        bar = FindBar(self.text_card)
+        bar.changed.connect(self._query_changed)
+        bar.move.connect(self._move_match)
+        bar.replace.connect(self._replace)
+        bar.closed.connect(self._close_find)
+        self.text_card.box.insertWidget(0, bar)
+        return bar
+
+    @property
+    def finding(self):
+        return "find_bar" in vars(self) and self.find_bar.isVisibleTo(self)
 
     def apply_theme(self):
         roles = self.theme.roles
@@ -271,7 +282,7 @@ class EditorWindow(QWidget):
         text = bool(tab) and not tab.error
         self.buttons["save"].setEnabled(text and tab.usable and (tab.unsaved or not tab.path) and not tab.saving)
         self.buttons["find"].setEnabled(text)
-        self.buttons["find"].setChecked(self.find_bar.isVisibleTo(self))
+        self.buttons["find"].setChecked(self.finding)
         self.buttons["preview"].setEnabled(text and bool(tab.preview_kind or tab.mode != "text"))
         self.buttons["preview"].setChecked(text and tab.mode != "text")
         for name, button in self.parts.items():
@@ -414,7 +425,7 @@ class EditorWindow(QWidget):
             tab.editor.go_to(line, column)
         self._want_colors(tab)
         self._refresh()
-        if tab is self.tab and self.find_bar.isVisible():
+        if tab is self.tab and self.finding:
             self.search_timer.start()
 
     def _restore(self, name, details, text):
@@ -466,7 +477,7 @@ class EditorWindow(QWidget):
         tab.find_indentation(text)
         tab.format = form
         tab.stamp = stamp(path) if path else None
-        tab.kept = None
+        tab.kept = False                    # a copy from before may be there
         self._watch()
         if path and not fits:
             if content is None and not os.path.lexists(path):
@@ -522,7 +533,7 @@ class EditorWindow(QWidget):
         self.pages.setCurrentWidget(tab or self.empty)
         if tab is None:
             self._close_find()
-        elif self.find_bar.isVisible():
+        elif self.finding:
             self._query_changed()
         self._refresh()
         if tab:
@@ -606,7 +617,7 @@ class EditorWindow(QWidget):
             # A huge text takes a moment to copy, so it is copied less often.
             self.keep_timer.start(KEEP_AFTER + min(10_000, tab.editor.document().characterCount() // 4000))
         if tab is self.tab:
-            if self.find_bar.isVisible():
+            if self.finding:
                 self.search_timer.start(60 if tab.editor.document().characterCount() < DIRECT else 500)
             self._want_preview()
 
@@ -633,7 +644,7 @@ class EditorWindow(QWidget):
 
                 def told(result):
                     if isinstance(result, Exception):
-                        tab.kept = None
+                        tab.kept = False    # an earlier copy may be there
                         self.tell(t("toast.not_kept", reason=getattr(result, "strerror", None) or str(result)), seconds=10)
                 tab.keep_job = self._keep_job(lambda: self.store.write(name, details, text), told)
             return tab.keep_job
@@ -983,7 +994,7 @@ class EditorWindow(QWidget):
         self._refresh()
 
     def do_find(self):
-        if self.find_bar.isVisible() and self.sender() is self.buttons["find"]:
+        if self.finding and self.sender() is self.buttons["find"]:
             self._close_find()
         else:
             self._open_find(False)
@@ -993,7 +1004,8 @@ class EditorWindow(QWidget):
 
     def _close_find(self):
         self.search_timer.stop()
-        self.find_bar.hide()
+        if self.finding:
+            self.find_bar.hide()
         self.found, self.search_then = None, None
         for tab in self.all_tabs():
             if tab.editor.matches:
@@ -1003,7 +1015,7 @@ class EditorWindow(QWidget):
 
     def _query_changed(self):
         tab = self.tab
-        if tab and self.find_bar.isVisible():
+        if tab and self.finding:
             if self.found is None or self.found["tab"] is not tab:
                 self.search_from = tab.editor.textCursor().selectionStart()
             self.search_then = "nearest"
@@ -1011,7 +1023,7 @@ class EditorWindow(QWidget):
 
     def _search(self):
         tab, query = self.tab, self.find_bar.query()
-        if not tab or tab.error or not self.find_bar.isVisible():
+        if not tab or tab.error or not self.finding:
             return
         if self.found and not self.found["ready"]:
             self.searcher.stop()        # it is busy with something nobody waits for any more
@@ -1075,7 +1087,7 @@ class EditorWindow(QWidget):
 
     def _move_match(self, way):
         tab = self.tab
-        if not tab or not self.find_bar.isVisible():
+        if not tab or not self.finding:
             return
         if not self.found or not self.found["ready"] or self.found["edit"] != tab.editor.document().revision() or self.search_timer.isActive():
             self.search_then = way
@@ -1102,7 +1114,7 @@ class EditorWindow(QWidget):
         self._find_again(-1)
 
     def _find_again(self, way):
-        if not self.find_bar.isVisible():
+        if not self.finding:
             if not self.find_bar.field.text():
                 self._open_find(False)
                 return

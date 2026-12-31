@@ -10,8 +10,16 @@ import sandbox
 from windows import WindowCase
 
 import driver
+import previewpane
 
 from PySide6.QtGui import QColor, QDesktopServices, QImage
+
+
+def blocks(document):
+    block = document.begin()
+    while block.isValid():
+        yield block
+        block = block.next()
 
 
 class PreviewTests(WindowCase):
@@ -83,6 +91,22 @@ class PreviewTests(WindowCase):
         image = tab.preview.grab().toImage()
         red = sum(image.pixelColor(x, y) == QColor("#ff0000") for x in range(0, image.width(), 4) for y in range(0, image.height(), 4))
         self.assertAlmostEqual(red, (40 * 20 + 200 * 100) / 16, delta=120)
+
+    def test_large_pictures_side_by_side(self):
+        """In a table they share the width of the page, also after the window changed its size."""
+        self.picture("a.png", 1600, 400)
+        self.picture("b.png", 800, 400)
+        tab = self.page("| A | B |\n| --- | --- |\n| ![a](a.png) | ![b](b.png) |\n\n![a](a.png)\n")
+        for width in (1100, 700, 1000):
+            self.window.resize(width, 700)
+            driver.pause(0.05)
+            document = tab.preview.document()
+            self.assertLessEqual(document.size().width(), tab.preview.viewport().width() + 1)
+            widths = [fragment.charFormat().toImageFormat().width() for block in blocks(document)
+                      for fragment in previewpane._fragments(block) if fragment.charFormat().isImageFormat()]
+            self.assertAlmostEqual(widths[0], 2 * widths[1], delta=2)
+            self.assertGreater(widths[0] + widths[1], tab.preview.viewport().width() * 0.7)
+            self.assertGreater(widths[2], widths[0])
 
     def test_links(self):
         self.file("b.md", "# B\n\n" + "text\n\n" * 80 + "## Far down\n\ntext\n")

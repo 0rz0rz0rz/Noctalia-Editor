@@ -111,6 +111,12 @@ for version_of in "Qt | $qt" "PySide6 and Shiboken6 | $qt" \
         || { echo "licenses/THIRD-PARTY.md does not say: $version_of" >&2; exit 1; }
 done
 
+# Compiled once here: the AppImage can only be read, so Python would compile everything again at every start. The files say that
+# they are not to be compared with the source, whose dates change when the AppImage is built.
+find "$appdir" -name __pycache__ -type d -prune -exec rm -rf {} +
+"$(find "$appdir/opt" -path '*/bin/python3.*' -type f | head -n 1)" -I -m compileall -q -j 0 --invalidation-mode unchecked-hash \
+    -s "$appdir" "$appdir/noctalia-editor" "$stdlib" >/dev/null || { echo "Compiling failed" >&2; exit 1; }
+
 chmod -R a+rX "$appdir"
 # The verified appimagetool, extracted so packaging needs no FUSE.
 (cd "$work" && ./appimagetool.AppImage --appimage-extract >/dev/null && mv squashfs-root appimagetool)

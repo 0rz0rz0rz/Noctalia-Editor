@@ -1,11 +1,13 @@
 """The window: tabs, saving with its questions, changes from outside, finding, the status bar and the look."""
 
+import errno
 import os
 import time
 import unittest
 from unittest import mock
 
 import sandbox
+from sandbox import STATE
 from windows import DARK, LIGHT, WindowCase, set_palette
 
 import driver
@@ -277,6 +279,28 @@ class MessageTests(WindowCase):
         self.type("x")
         self.save()
         self.assertEqual(path.read_bytes(), b"x")
+
+    def test_no_room_for_the_copy_of_unsaved_text(self):
+        """It is said, tried again at the next edit, and an earlier copy does not outlive the save."""
+        path = self.file("a.txt", "old\n")
+        tab = self.open(path)
+        copies = lambda: list((STATE / "recovery").glob("*/*.unsaved"))
+        self.type("1")
+        self.window.keep_everything()
+        self.assertEqual(len(copies()), 1)
+        with mock.patch.object(self.window.store, "write", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            self.type("2")
+            self.window.keep_everything()
+            driver.wait(lambda: self.window.toast.isVisible())
+            self.assertIn("No space left", self.window.toast.text.text())
+            self.assertIn(b"1old", copies()[0].read_bytes())
+            self.assertEqual(tab.editor.text(), "12old\n")
+            self.save()                 # the file is on a disk with room
+            self.window.keep_everything()
+        self.assertEqual((path.read_bytes(), copies()), (b"12old\n", []))
+        self.type("3")
+        self.window.keep_everything()
+        self.assertIn(b"123old", copies()[0].read_bytes())
 
     def test_what_can_not_be_kept_is_locked(self):
         data = b"\xef\xbb\xbfgood\nbad \xff\xfe\n"
