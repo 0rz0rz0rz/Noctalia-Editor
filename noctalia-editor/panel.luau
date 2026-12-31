@@ -8,7 +8,9 @@ local MOST, WIDTH = 8, 46  -- files, characters of a line
 
 local recent = {}
 local found = true  -- the app
-local field = 0     -- a new number makes a new input, the only way to change its text
+-- A new number makes a new input, the only way to change its text. It starts with the time, because Noctalia keeps the inputs when
+-- it loads the plugin again, and one with an old text must not come back.
+local field = noctalia.nowMs()
 local render
 
 local function radius(value)
@@ -133,7 +135,10 @@ end
 
 function onOpen()
   found = files.installed()
-  recent = files.recent()
+  recent = {}
+  for _, path in ipairs(files.recent()) do
+    if path ~= note.path then table.insert(recent, path) end  -- it has its own place below
+  end
   if note.load() then field = field + 1 end
   render()
   panel.setWantsSecondTicks(true)
