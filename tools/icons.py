@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Cut the icons the app uses out of the Tabler Icons font: tools/icons.py <tabler-icons.ttf> <tabler-map.json>
+
+The whole font has 2.4 MB and would be read on every start. Needs fonttools. Writes noctalia-editor-app/fonts/icons.ttf and noctalia-editor-app/icons.py.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).resolve().parents[1]
+FAMILY = "Noctalia Editor Icons"
+NAMES = """alert-triangle arrow-back-up check chevron-down chevron-up chevron-right columns-2 device-floppy dots eye file-off file-text
+folder-open history info-circle lock pencil plus refresh replace search x""".split()
+
+if __name__ == "__main__":
+    font, names = sys.argv[1], json.loads(Path(sys.argv[2]).read_text())
+    codes = {name: names[name] for name in sorted(NAMES)}
+    subprocess.run(["pyftsubset", font, "--unicodes=" + ",".join(f"U+{code:X}" for code in codes.values()),
+                    f"--output-file={ROOT / 'noctalia-editor-app' / 'fonts' / 'icons.ttf'}"], check=True)
+    path = ROOT / "noctalia-editor-app" / "fonts" / "icons.ttf"
+    cut = TTFont(path)  # a name of its own: Noctalia installs the whole font under the old one
+    for record in cut["name"].names:
+        if record.nameID in (1, 3, 4, 6, 16):
+            record.string = FAMILY.replace(" ", "") if record.nameID == 6 else FAMILY
+    cut.save(path)
+    lines = "".join(f'    "{name}": "\\u{code:04x}",\n' for name, code in codes.items())
+    (ROOT / "noctalia-editor-app" / "icons.py").write_text(f'"""Written by tools/icons.py."""\n\nICONS = {{\n{lines}}}\n')

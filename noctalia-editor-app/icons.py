@@ -1,0 +1,26 @@
+"""Written by tools/icons.py."""
+
+ICONS = {
+    "alert-triangle": "\uea06",
+    "arrow-back-up": "\ueb77",
+    "check": "\uea5e",
+    "chevron-down": "\uea5f",
+    "chevron-right": "\uea61",
+    "chevron-up": "\uea62",
+    "columns-2": "\uf6d5",
+    "device-floppy": "\ueb62",
+    "dots": "\uea95",
+    "eye": "\uea9a",
+    "file-off": "\uecf2",
+    "file-text": "\ueaa2",
+    "folder-open": "\ufaf7",
+    "history": "\uebea",
+    "info-circle": "\ueac5",
+    "lock": "\ueae2",
+    "pencil": "\ueb04",
+    "plus": "\ueb0b",
+    "refresh": "\ueb13",
+    "replace": "\uebc7",
+    "search": "\ueb1c",
+    "x": "\ueb55",
+}
