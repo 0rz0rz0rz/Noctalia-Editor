@@ -34,7 +34,8 @@ def corner(style):
 
 def sheet(roles, style, icons):
     scale = style.get("radius_scale", 1.0)
-    card, button = round(CARD * scale), round(BUTTON * scale)
+    # Half of the height at most, or Qt draws square corners: a card with one row is 46 pixels high, a button 32.
+    card, button = min(round(CARD * scale), 23), min(round(BUTTON * scale), 16)
     r = roles
     return f"""
     QLabel {{ color: {r['on_surface']}; background: transparent; }}
@@ -59,9 +60,10 @@ def sheet(roles, style, icons):
     QPushButton:focus {{ border-color: {r['primary']}; }}
     QPushButton:hover:enabled {{ background: {r['hover']}; color: {r['on_hover']}; border-color: transparent; }}
     QPushButton:disabled {{ color: {translucent(r['on_surface'], 0.35)}; background: transparent; }}
-    QPushButton[look="status"] {{ color: {r['on_surface_variant']}; font-size: 12px; min-height: 24px; max-height: 24px; padding: 0 8px; }}
+    QPushButton[look="status"] {{ color: {r['on_surface_variant']}; font-size: 12px; min-height: 24px; max-height: 24px; padding: 0 8px;
+                                  border-radius: {min(button, 13)}px; }}
     QPushButton[look="close"] {{ font-family: "{icons}"; font-size: 13px; padding: 0; min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px;
-                                 color: {r['on_surface_variant']}; }}
+                                 border-radius: {min(button, 11)}px; color: {r['on_surface_variant']}; }}
     QTabBar {{ background: transparent; border: none; }}
     QTabBar::tab {{ color: {r['on_surface_variant']}; background: transparent; border: none; border-radius: {button}px; height: 32px;
                     padding: 0 4px 0 12px; margin-right: 4px; max-width: 240px; }}

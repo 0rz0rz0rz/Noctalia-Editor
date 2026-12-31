@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 import sandbox
-from sandbox import STATE
+from sandbox import HOME, STATE
 from windows import DARK, LIGHT, WindowCase, set_palette
 
 import driver
@@ -19,8 +19,8 @@ import window as window_module
 from strings import t
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QSize, Qt, QUrl
-from PySide6.QtGui import QColor, QDropEvent, QFontInfo, QTextCursor
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtGui import QColor, QDropEvent, QFontInfo, QImage, QRegion, QTextCursor
+from PySide6.QtWidgets import QFileDialog, QPushButton, QWidget
 
 CTRL = Qt.KeyboardModifier.ControlModifier
 
@@ -578,6 +578,54 @@ class LookTests(WindowCase):
                 self.assertEqual(image.pixelColor(place), QColor(roles["surface"]), type(widget))
             self.assertTrue(QFontInfo(tab.editor.font()).fixedPitch())
             self.assertEqual(tab.editor.font().pointSizeF(), 11)
+
+    def test_the_roundest_corners_that_noctalia_allows(self):
+        """Qt draws square corners when a radius is more than half of the height."""
+        shell = HOME / "config/noctalia/noctalia-config.toml"
+        shell.parent.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(shell.unlink)
+        for scale in (2.0, 1.0):
+            shell.write_text(f"[shell]\ncorner_radius_scale = {scale}\n")
+            with self.subTest(scale):
+                tab = self.open(self.file("a.txt", "text\n"))
+                self.window.apply_theme()
+                driver.wait(lambda: self.window.theme.style["radius_scale"] == scale)
+                self.window.apply_theme()
+                self.window.tell("text")
+                driver.pause(0.05)
+                window = self.window
+                for card in (window.tab_card, window.tool_card, window.text_card, window.toast):
+                    self.assert_round(card, "card")
+                for look in ("", "icon", "outline", "primary", "status", "close"):
+                    button = QPushButton("x", window)
+                    button.setProperty("look", look)
+                    button.setCheckable(True)
+                    button.setChecked(True)     # filled, like under the pointer
+                    button.show()
+                    driver.pause(0.02)
+                    self.assert_round(button, look)
+                    button.deleteLater()
+                menu = window._menu()
+                entry = menu.addAction("Some entry")
+                menu.ensurePolished()
+                menu.resize(menu.sizeHint())
+                menu.setActiveAction(entry)
+                self.assert_round(menu, "menu")
+                self.assert_round(menu, "menu row", menu.actionGeometry(entry))
+                menu.deleteLater()
+                self.assertTrue(tab.usable)
+                driver.close(self.window)
+                self.window = None
+
+    def assert_round(self, widget, name, area=None):
+        image = QImage(widget.size(), QImage.Format.Format_ARGB32)
+        image.fill(QColor("#ff00ff"))
+        widget.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+        area = area or widget.rect()
+        outside = image.pixelColor(0, 0) if area == widget.rect() else image.pixelColor(area.left() - 2, area.center().y())
+        self.assertEqual(outside == QColor("#ff00ff") or area != widget.rect(), True, f"{name}: a corner is painted")
+        self.assertEqual(image.pixelColor(area.topLeft() + QPoint(1, 1)), outside, f"{name}: square corner")
+        self.assertNotEqual(image.pixelColor(area.center().x(), area.top() + 1), outside, f"{name}: nothing is painted")
 
     def test_small_screens(self):
         self.assertEqual(window_module.start_size([QSize(2560, 1400), QSize(1280, 688)]), QSize(1080, 584))
